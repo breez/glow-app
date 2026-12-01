@@ -55,6 +55,18 @@
                 <data android:scheme="keyauth" />
                 <data android:scheme="glow" />
             </intent-filter>
+
+            <!-- MoonPay's sell redirect (glow-web `SELL_REDIRECT_PATH`).
+                 MoonPay only redirects to https, so this is an App Link:
+                 autoVerify checks glow-app.co/.well-known/assetlinks.json,
+                 which glow-web serves from public/ and which names the
+                 release signing key only, so debug builds open the site. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="glow-app.co" android:path="/sell" />
+            </intent-filter>
         </activity>
 
         <provider
