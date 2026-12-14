@@ -1190,6 +1190,26 @@ jobs:
           pattern: glow-*
           merge-multiple: true
 
+      # Checksums for every binary on the release. Before publishing, a
+      # maintainer recomputes them from the release's own assets and signs
+      # this file with the offline release key
+      # (scripts/release/sign-release.sh), so CI never holds that key.
+      # Names only, no directories: they must match the flat asset names.
+      - name: Write SHA256SUMS
+        working-directory: artifacts
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bins=(*.apk *.aab *.ipa)
+          nested=$(find . -mindepth 2 -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.ipa' \) | wc -l)
+          if (( ${#bins[@]} == 0 || nested > 0 )); then
+            echo "::error::expected the release binaries flat in artifacts/"
+            find . -type f
+            exit 1
+          fi
+          sha256sum "${bins[@]}" | LC_ALL=C sort -k2 > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Compose release notes
         run: ./scripts/ci/release-notes.sh > RELEASE_NOTES.md
 
@@ -1211,6 +1231,7 @@ jobs:
             artifacts/**/*.aab
             artifacts/**/*.apk
             artifacts/**/*.ipa
+            artifacts/SHA256SUMS
           draft: true
           prerelease: false
           make_latest: true

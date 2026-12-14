@@ -66,6 +66,11 @@ make ios      # build for iOS
 make android  # build for Android
 ```
 
+## Verifying a download
+
+Releases on GitHub can be checked with GPG, the Android signing
+certificate and GitHub's build provenance. See [VERIFYING.md](VERIFYING.md).
+
 ## Implementation Status
 
 See [PLAN.md](PLAN.md) for what's next and open follow-ups.

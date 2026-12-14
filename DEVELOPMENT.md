@@ -778,6 +778,52 @@ in Xcode, drag `PrivacyInfo.xcprivacy` into the App target
 Without this the file isn't bundled and Apple rejects the
 upload with "Missing privacy manifest" feedback.
 
+### Release signing key (GPG)
+
+Every GitHub release carries `SHA256SUMS`, written by `release-github`,
+and `SHA256SUMS.asc`, a detached signature a maintainer adds before
+publishing. Users check it as described in [VERIFYING.md](VERIFYING.md).
+The private key stays on the maintainer's machine; CI never sees it.
+
+#### Create the key (one time)
+
+```bash
+gpg --quick-gen-key "Breez Glow Releases <RELEASE_EMAIL>" ed25519 sign 2y
+FPR=$(gpg --list-keys --with-colons "Breez Glow Releases" | awk -F: '$1=="fpr"{print $10; exit}')
+gpg --armor --export "$FPR" > keys/glow-release-signing-key.asc
+```
+
+Then:
+
+1. Commit `keys/glow-release-signing-key.asc` and put `$FPR` (grouped
+   by `gpg --fingerprint`) in place of `TODO-FINGERPRINT` in
+   VERIFYING.md.
+2. Upload the public key to keys.openpgp.org and verify the email it
+   sends, so the fingerprint can be checked against a second source.
+3. Back up the secret key offline
+   (`gpg --armor --export-secret-keys "$FPR"`), passphrase-protected,
+   somewhere a second maintainer can recover it.
+
+The key expires after two years. Before it does, extend it with
+`gpg --quick-set-expire "$FPR" 2y`, re-export the public key and commit
+it again. The fingerprint stays the same.
+
+#### Sign a release
+
+After `release-github` has drafted the release and before you publish it:
+
+```bash
+scripts/release/sign-release.sh release-M.m.p
+```
+
+The script downloads the release's binaries, recomputes their hashes
+and checks them against `SHA256SUMS`, verifies each APK's provenance
+attestation, signs with the key in `keys/glow-release-signing-key.asc`,
+checks the signature against that file in a clean keyring, and uploads
+`SHA256SUMS.asc` after you confirm. It refuses at the first mismatch. A
+release drafted before CI wrote `SHA256SUMS` gets one written by the
+script. Self-check: `scripts/release/sign-release.test.sh`.
+
 ### Cutting a release
 
 Once H1–H8 (Play app, ASC app, upload keystore, iOS cert + app-store
@@ -826,7 +872,8 @@ CI then runs:
    composes release notes from the annotated tag message (or
    from `git log` between this and the previous `release-*`
    tag when the tag carries none), and creates the GitHub
-   Release as a **draft**. Publish it by hand once the store
+   Release as a **draft** with `SHA256SUMS`. Sign it
+   (see Release signing key above), then publish it by hand once the store
    rollouts are approved: publishing is what hands the
    Play-signed universal APK to Obtainium and Zapstore.
 
@@ -838,6 +885,9 @@ Verification checklist:
 - [ ] App Store Connect → TestFlight → Builds → new build
       "Ready to Test" after Apple processing (~15 min).
 - [ ] GitHub Releases → `release-0.X.Y` with both artifacts.
+- [ ] The release carries `SHA256SUMS` and `SHA256SUMS.asc`, and
+      `gpg --verify SHA256SUMS.asc SHA256SUMS` passes, before you
+      publish it.
 - [ ] Settings, bottom of the page: the version reads `M.m.p` on the
       TestFlight/Play build (from the shell) and on the deployed web
       build (from glow-web's `package.json`).
