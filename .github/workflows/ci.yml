@@ -1210,8 +1210,12 @@ jobs:
           sha256sum "${bins[@]}" | LC_ALL=C sort -k2 > SHA256SUMS
           cat SHA256SUMS
 
+      # The verify steps go on the GitHub release only; the store notes
+      # come from release-notes.sh alone.
       - name: Compose release notes
-        run: ./scripts/ci/release-notes.sh > RELEASE_NOTES.md
+        run: |
+          ./scripts/ci/release-notes.sh > RELEASE_NOTES.md
+          ./scripts/ci/release-verify-notes.sh >> RELEASE_NOTES.md
 
       # Drafted, not published. A release tag's job is to put builds in
       # front of testers on TestFlight and the Play testing tracks; both
