@@ -24,7 +24,6 @@ android {
         // separate dev RP, never on that production one.
         applicationId "technology.breez.glow"
         minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
         // versionCode + versionName are env-driven on CI runs (see
         // scripts/ci/compute-version.sh — derives both from the tag
         // context + GITHUB_RUN_NUMBER, using package.json's version
@@ -129,9 +128,13 @@ android {
                 signingConfig signingConfigs.debug
             }
             // Keep rules for the SDK's JNA bindings are in
-            // proguard-rules.pro. shrinkResources stays off: res/ is 0.6%
-            // of the APK and `splash_logo` resolves by name.
+            // proguard-rules.pro. Resource shrinking is on because the Play
+            // Console's R8 check asks for it alongside code shrinking; on
+            // AGP 9 R8 does it together with the code pass. `splash_logo`
+            // resolves by name (capacitor.config.ts
+            // androidSplashResourceName), so res/raw/keep.xml keeps it.
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Embed native-lib symbol tables in the AAB so Play vitals
             // can symbolicate crashes in the Rust SDK libs (Play warns
@@ -149,12 +152,6 @@ android {
     }
 }
 
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
-    }
-}
-
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
@@ -164,7 +161,6 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
-    implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'

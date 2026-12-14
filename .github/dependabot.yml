@@ -55,21 +55,21 @@ updates:
           - minor
           - patch
     ignore:
-      # Patched via patches/@capacitor+android+8.3.0.patch. Bumping
+      # Patched via patches/@capacitor+android+9.2.0.patch. Bumping
       # would silently reintroduce the IME double-subtraction grey-gap
       # until the patch is re-authored against the refactored
       # SystemBars.java.
       - dependency-name: "@capacitor/android"
-      # Patched via patches/@capacitor+keyboard+8.0.6.patch (one-line
+      # Patched via patches/@capacitor+keyboard+9.0.0.patch (one-line
       # dispatch-mode change that lets the SystemBars patch see IME
       # animation callbacks). Bumping without re-authoring the patch
-      # silently breaks the Android 15+ keyboard-synced resize (#126).
+      # silently breaks the keyboard-synced resize (#126).
       - dependency-name: "@capacitor/keyboard"
-      # Pin the Capacitor stack at 8.3.0. Bumping any @capacitor/*
-      # package above 8.3.0 requires a coordinated upgrade of all
+      # Pin the Capacitor stack at 9.2.0. Bumping any @capacitor/*
+      # package above 9.2.0 requires a coordinated upgrade of all
       # four core packages (core, cli, ios, android) together —
-      # @capacitor/android stays locked at 8.3.0 until the local
-      # patches/@capacitor+android+8.3.0.patch file is rebased
+      # @capacitor/android stays locked at 9.2.0 until the local
+      # patches/@capacitor+android+9.2.0.patch file is rebased
       # against the new version. Shipping core/cli/ios ahead of
       # android creates a Capacitor-internal version skew.
       #
@@ -208,17 +208,15 @@ updates:
           - minor
           - patch
     ignore:
-      # AGP + Gradle wrapper move together. AGP 9 requires Gradle 9,
-      # and our gradle-play-publisher 3.13.0 works only on AGP 8.
-      # Coordinated bump plan: pin AGP 9 + wrapper 9 + GPP 4 in the
-      # same PR. Dependabot's individual bumps are destructive here.
+      # AGP, the Gradle wrapper and gradle-play-publisher majors move
+      # together (AGP 9 needed Gradle 9 and GPP 4). Dependabot's
+      # individual major bumps are destructive here.
       - dependency-name: "com.android.tools.build:gradle"
         update-types: ["version-update:semver-major"]
       - dependency-name: "com.github.triplet.gradle:play-publisher"
         update-types: ["version-update:semver-major"]
-      # Gradle wrapper moves with AGP: Gradle 9 needs AGP 9 needs GPP 4.
-      # A wrapper-only major bump breaks the build, so hold it for the
-      # same coordinated PR. Lift all three majors together.
+      # Gradle wrapper moves with AGP. A wrapper-only major bump breaks
+      # the build, so hold it for the same coordinated PR.
       - dependency-name: "gradle-wrapper"
         update-types: ["version-update:semver-major"]
 

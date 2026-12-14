@@ -28,18 +28,14 @@ Two Capacitor packages are patched locally via
 [`patch-package`](https://www.npmjs.com/package/patch-package) on every
 `npm install`:
 
-- `patches/@capacitor+keyboard+8.0.3.patch` — applies
-  [ionic-team/capacitor-keyboard#30](https://github.com/ionic-team/capacitor-keyboard/issues/30)
-  /  [PR #60](https://github.com/ionic-team/capacitor-keyboard/pull/60)
-  (unmerged upstream). Fixes the plugin's FrameLayout resize so the
-  WebView height is restored on keyboard hide via the inset listener
-  path, not just via the animation callback.
-- `patches/@capacitor+android+8.3.0.patch` — patches Capacitor core's
-  built-in `SystemBars` plugin to stop applying `imeInsets.bottom` as
-  padding on the WebView parent. Android's
-  `windowSoftInputMode="adjustResize"` already shrinks the activity
-  content frame; applying IME insets again double-subtracts the
-  keyboard height and leaves a visible grey gap.
+- `patches/@capacitor+keyboard+9.0.0.patch` — lets the keyboard
+  plugin's IME animation dispatch continue down to the WebView's
+  parent, where the SystemBars patch listens.
+- `patches/@capacitor+android+9.2.0.patch` — patches Capacitor core's
+  built-in `SystemBars` plugin so its keyboard padding waits for the
+  IME animation to end, ignores another app's departing keyboard, and
+  never hands the WebView an IME inset of its own. See CLAUDE.md
+  "Critical patches" for the reasons.
 
 The patches re-apply via the `postinstall` script in `package.json`.
 If you edit node_modules directly, re-run
@@ -668,9 +664,7 @@ After the first signed AAB exists:
    passkey smoke-testing.
 
 After enrollment, all subsequent uploads are CI-driven via
-`gradle-play-publisher` 3.13.0 (pinned to the last 3.x release
-because GPP 4.0.0 requires Android Gradle Plugin 9 and we
-ship AGP 8).
+`gradle-play-publisher` 4.x (the line for Android Gradle Plugin 9).
 
 ### iOS release signing — direct-secrets pattern
 

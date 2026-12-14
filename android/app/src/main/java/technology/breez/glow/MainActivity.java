@@ -2,7 +2,10 @@ package technology.breez.glow;
 
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Bundle;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -11,6 +14,20 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         lockPortraitOnPhones(getResources().getConfiguration());
         super.onCreate(savedInstanceState);
+        // Edge-to-edge on every Android version, not only where Android 15
+        // enforces it. This replaces the deprecated status/navigation bar
+        // color calls the Play Console flagged; the patched SystemBars
+        // plugin pads the WebView for the keyboard and hands the bar
+        // insets to glow-web as CSS variables.
+        //
+        // Both bars transparent with light icons: Glow is dark-only, and
+        // the default style would lay a white scrim behind three-button
+        // navigation on a light-mode device.
+        EdgeToEdge.enable(
+            this,
+            SystemBarStyle.dark(Color.TRANSPARENT),
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        );
     }
 
     // configChanges keeps the activity alive across a fold or unfold, so

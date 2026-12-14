@@ -29,8 +29,6 @@
     - @capacitor/keyboard             no required-reason APIs
     - @capacitor/share                no required-reason APIs
     - @capacitor/splash-screen        no required-reason APIs
-    - @capacitor/status-bar           no required-reason APIs
-    - @capgo/capacitor-navigation-bar no required-reason APIs
     - capacitor-passkey-prf           ASAuthorization is not in the list
     - capacitor-native-vault          Keychain SecItem* is not in the list
 

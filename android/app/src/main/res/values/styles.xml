@@ -40,9 +40,8 @@
         <item name="android:windowBackground">@color/spark_dark</item>
         <!-- Match HomePage's spark-dark (#0f0f18) canvas with
              light-on-dark system bar icons so there is no flash of
-             default system chrome while the JS StatusBar plugin is still
-             booting. Other pages push spark-surface (and similar) onto
-             the runtime status-bar stack as they render. -->
+             default system chrome before MainActivity enables
+             edge-to-edge, which makes both bars transparent. -->
         <item name="android:statusBarColor">@color/spark_dark</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/spark_dark</item>
