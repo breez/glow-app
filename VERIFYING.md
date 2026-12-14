@@ -24,7 +24,8 @@ grep glow-1.4.1.apk SHA256SUMS | sha256sum --check          # Linux
 grep glow-1.4.1.apk SHA256SUMS | shasum -a 256 --check      # macOS
 ```
 
-`gpg --verify` must print `Good signature from "…"` and the key
+`gpg --verify` must print `Good signature from "BREEZ DEVELOPMENT LTD
+(Glow Release Signing Key) <contact@breez.technology>"` and the key
 fingerprint below. GnuPG also warns that the key "is not certified with a
 trusted signature" unless you have certified it yourself; that warning is
 expected. The checksum step must print `glow-1.4.1.apk: OK`.
@@ -32,7 +33,7 @@ expected. The checksum step must print `glow-1.4.1.apk: OK`.
 Release key fingerprint:
 
 ```
-TODO-FINGERPRINT
+1806 AC56 F462 F768 3FE8  148A 302E 6CF2 C4D8 5C24
 ```
 
 The same key is published on [keys.openpgp.org](https://keys.openpgp.org),

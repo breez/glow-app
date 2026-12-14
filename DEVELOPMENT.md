@@ -805,7 +805,8 @@ Then:
 2. Upload the public key to keys.openpgp.org and confirm the email it
    sends to contact@breez.technology, so the fingerprint can be checked
    against a second source.
-3. Back up the secret key offline
+3. Back up the secret key and its revocation certificate
+   (`~/.gnupg/openpgp-revocs.d/$FPR.rev`) offline
    (`gpg --armor --export-secret-keys "$FPR"`), passphrase-protected,
    somewhere a second maintainer can recover it.
 
