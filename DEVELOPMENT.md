@@ -780,6 +780,10 @@ upload with "Missing privacy manifest" feedback.
 
 ### Release signing key (GPG)
 
+The key's name matches the organization on the Glow upload
+certificate (`O=BREEZ DEVELOPMENT LTD`); an OpenPGP user ID has no
+fields for city or country.
+
 Every GitHub release carries `SHA256SUMS`, written by `release-github`,
 and `SHA256SUMS.asc`, a detached signature a maintainer adds before
 publishing. Users check it as described in [VERIFYING.md](VERIFYING.md).
@@ -788,8 +792,8 @@ The private key stays on the maintainer's machine; CI never sees it.
 #### Create the key (one time)
 
 ```bash
-gpg --quick-gen-key "Breez Glow Releases <RELEASE_EMAIL>" ed25519 sign 2y
-FPR=$(gpg --list-keys --with-colons "Breez Glow Releases" | awk -F: '$1=="fpr"{print $10; exit}')
+gpg --quick-gen-key "BREEZ DEVELOPMENT LTD (Glow Release Signing Key) <contact@breez.technology>" ed25519 sign 2y
+FPR=$(gpg --list-keys --with-colons "Glow Release Signing Key" | awk -F: '$1=="fpr"{print $10; exit}')
 gpg --armor --export "$FPR" > keys/glow-release-signing-key.asc
 ```
 
@@ -798,8 +802,9 @@ Then:
 1. Commit `keys/glow-release-signing-key.asc` and put `$FPR` (grouped
    by `gpg --fingerprint`) in place of `TODO-FINGERPRINT` in
    VERIFYING.md.
-2. Upload the public key to keys.openpgp.org and verify the email it
-   sends, so the fingerprint can be checked against a second source.
+2. Upload the public key to keys.openpgp.org and confirm the email it
+   sends to contact@breez.technology, so the fingerprint can be checked
+   against a second source.
 3. Back up the secret key offline
    (`gpg --armor --export-secret-keys "$FPR"`), passphrase-protected,
    somewhere a second maintainer can recover it.
