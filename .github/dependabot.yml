@@ -1,21 +1,24 @@
 version: 2
 
-# Dependabot configuration — tuned to cut the weekly PR noise while
-# still surfacing actionable bumps quickly.
+# Dependabot configuration — tuned so each ecosystem opens at most
+# two PRs a month.
 #
 # Strategies:
-#   1. Group minor + patch bumps per ecosystem into a single PR so a
-#      reviewer doesn't see 5 separate PRs for the same week. Major
-#      bumps stay individual — they're the ones needing code review.
-#   2. Ignore majors for anything we need to upgrade as a coordinated
+#   1. One catch-all group per ecosystem for minor + patch bumps, so
+#      every dependency lands in the same PR (no stray single-package
+#      PRs like sharp or gradle-wrapper).
+#   2. A second catch-all group per ecosystem for majors, so the rare
+#      major bump is one PR to review instead of one per package.
+#   3. Ignore majors for anything we need to upgrade as a coordinated
 #      stack (AGP + Gradle wrapper + GPP; all four Capacitor packages
 #      together; etc.). These surface as "open a PR manually when
-#      you're ready" rather than weekly noise.
-#   3. Stay on `weekly` for npm/gradle/actions; Monday AM is a good
-#      tradeoff between "fresh when you sit down" and "not clobbering
-#      Friday afternoon".
-#   4. Security updates are NOT affected by grouping or interval —
-#      Dependabot always opens those immediately in their own PRs.
+#      you're ready" rather than recurring noise.
+#   4. `monthly` cadence (first of the month), so routine bumps
+#      arrive once a month instead of every Monday, and a package that
+#      ships several patches in a month shows up once, at the latest.
+#   5. Security updates are NOT affected by these groups or the
+#      interval. They only run when Dependabot alerts and security
+#      updates are enabled in the repo settings.
 
 updates:
   # ──────────────────────────────────────────────────────────────────
@@ -24,36 +27,25 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "07:00"
       timezone: Asia/Jerusalem
     open-pull-requests-limit: 3
     labels: [dependencies, npm]
     groups:
-      # All @capacitor/* packages MUST move in lockstep — core, cli,
-      # ios, android all need to match, otherwise bridge ABI breaks.
-      # `@capacitor/android` is excluded from this group (and from
-      # bumps altogether, see ignore below) because it carries a
-      # local patch in patches/. Keep this group minor+patch only;
-      # majors need a deliberate plan.
-      capacitor:
-        patterns:
-          - "@capacitor/*"
-          - "@capgo/capacitor-*"
+      # @capacitor/* and @capgo/capacitor-* bumps land in the same PR,
+      # so they still move in lockstep. `@capacitor/android` and
+      # `@capacitor/keyboard` stay excluded (see ignore below) because
+      # they carry local patches in patches/.
+      npm-minor-patch:
+        patterns: ["*"]
         update-types:
           - minor
           - patch
-      # Small dev + shared deps — grouping trims noise.
-      dev-tooling:
-        patterns:
-          - "@types/*"
-          - "prettier*"
-          - "eslint*"
-          - "typescript"
+      npm-major:
+        patterns: ["*"]
         update-types:
-          - minor
-          - patch
+          - major
     ignore:
       # Patched via patches/@capacitor+android+8.3.0.patch. Bumping
       # would silently reintroduce the IME double-subtraction grey-gap
@@ -85,95 +77,28 @@ updates:
         update-types: ["version-update:semver-major"]
 
   # ──────────────────────────────────────────────────────────────────
-  # glow-web submodule — React, Vite, Spark SDK peer.
+  # In-house Capacitor plugins. Low churn, one PR across both.
   # ──────────────────────────────────────────────────────────────────
   - package-ecosystem: npm
-    directory: /glow-web
-    schedule:
-      interval: weekly
-      day: monday
-      time: "07:00"
-      timezone: Asia/Jerusalem
-    open-pull-requests-limit: 3
-    labels: [dependencies, npm, submodule]
-    groups:
-      # React + Vite toolchain moves in lockstep within a major.
-      react:
-        patterns:
-          - "react"
-          - "react-dom"
-          - "@types/react*"
-        update-types:
-          - minor
-          - patch
-      vite:
-        patterns:
-          - "vite*"
-          - "@vitejs/*"
-        update-types:
-          - minor
-          - patch
-      dev-tooling:
-        patterns:
-          - "@types/*"
-          - "prettier*"
-          - "eslint*"
-          - "typescript"
-          - "vitest*"
-          - "@testing-library/*"
-        update-types:
-          - minor
-          - patch
-    ignore:
-      # Major framework bumps need coordinated migrations.
-      - dependency-name: "react*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "vite"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      # Spark SDK is pinned via .spark-sdk-ref (git SHA) + local tgz
-      # overlay — npm registry bumps wouldn't take effect anyway.
-      - dependency-name: "@breeztech/breez-sdk-spark"
-
-  # ──────────────────────────────────────────────────────────────────
-  # In-house Capacitor plugins. Low churn — reduce to monthly.
-  # Plugin-internal deps (dev-only: tsc, rimraf) rarely matter.
-  # ──────────────────────────────────────────────────────────────────
-  - package-ecosystem: npm
-    directory: /plugins/capacitor-passkey-prf
+    directories:
+      - /plugins/capacitor-passkey-prf
+      - /plugins/capacitor-native-vault
     schedule:
       interval: monthly
-      day: monday
       time: "07:00"
       timezone: Asia/Jerusalem
     open-pull-requests-limit: 2
     labels: [dependencies, npm, plugins]
     groups:
-      plugin-deps:
+      plugins-minor-patch:
         patterns: ["*"]
         update-types:
           - minor
           - patch
-    ignore:
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-
-  - package-ecosystem: npm
-    directory: /plugins/capacitor-native-vault
-    schedule:
-      interval: monthly
-      day: monday
-      time: "07:00"
-      timezone: Asia/Jerusalem
-    open-pull-requests-limit: 2
-    labels: [dependencies, npm, plugins]
-    groups:
-      plugin-deps:
+      plugins-major:
         patterns: ["*"]
         update-types:
-          - minor
-          - patch
+          - major
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
@@ -184,29 +109,23 @@ updates:
   - package-ecosystem: gradle
     directory: /android
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "07:00"
       timezone: Asia/Jerusalem
     open-pull-requests-limit: 3
     labels: [dependencies, gradle]
     groups:
-      # androidx + Google libs — routine minor+patch churn.
-      androidx:
-        patterns:
-          - "androidx.*"
-          - "com.google.android.*"
-          - "com.google.firebase:*"
-          - "com.google.gms:google-services"
+      # androidx, Google, Kotlin and the gradle-wrapper patch bumps
+      # all land in one PR.
+      gradle-minor-patch:
+        patterns: ["*"]
         update-types:
           - minor
           - patch
-      kotlin:
-        patterns:
-          - "org.jetbrains.kotlin*"
+      gradle-major:
+        patterns: ["*"]
         update-types:
-          - minor
-          - patch
+          - major
     ignore:
       # AGP + Gradle wrapper move together. AGP 9 requires Gradle 9,
       # and our gradle-play-publisher 3.13.0 works only on AGP 8.
@@ -224,25 +143,26 @@ updates:
 
   # ──────────────────────────────────────────────────────────────────
   # GitHub Actions — pinned major versions in workflows + composite
-  # actions. Group minor/patch; hold individual majors for review.
+  # actions. One PR for minor/patch, one for majors.
   # ──────────────────────────────────────────────────────────────────
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "07:00"
       timezone: Asia/Jerusalem
     open-pull-requests-limit: 3
     labels: [dependencies, ci]
     groups:
-      # Group all action minor + patch bumps into one PR — small
-      # surface, mostly safe, one review vs. 6 separate ones.
-      actions-minor:
+      actions-minor-patch:
         patterns: ["*"]
         update-types:
           - minor
           - patch
+      actions-major:
+        patterns: ["*"]
+        update-types:
+          - major
     ignore:
       # upload-artifact v5 introduced artifact immutability; breaks
       # any workflow that re-uploads to the same artifact name.
