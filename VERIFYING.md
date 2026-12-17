@@ -3,8 +3,8 @@
 Each [GitHub release](https://github.com/breez/glow-app/releases) can be
 checked three independent ways. Any one of them is worth doing; together
 they cover who vouches for the file, who signed the app, and where it was
-built. The examples use `glow-1.5.1.apk`; substitute the version you
-downloaded.
+built. Each release's notes also carry the GPG steps below with that
+release's file names filled in, ready to copy and paste.
 
 ## 1. GPG signature
 
@@ -20,15 +20,15 @@ curl -sL https://raw.githubusercontent.com/breez/glow-app/main/keys/glow-release
 gpg --verify SHA256SUMS.asc SHA256SUMS
 
 # Check the APK against the checksums.
-grep glow-1.5.1.apk SHA256SUMS | sha256sum --check          # Linux
-grep glow-1.5.1.apk SHA256SUMS | shasum -a 256 --check      # macOS
+sha256sum -c --ignore-missing SHA256SUMS          # Linux
+shasum -a 256 -c --ignore-missing SHA256SUMS      # macOS
 ```
 
 `gpg --verify` must print `Good signature from "BREEZ DEVELOPMENT LTD
 (Glow Release Signing Key) <contact@breez.technology>"` and the key
 fingerprint below. GnuPG also warns that the key "is not certified with a
 trusted signature" unless you have certified it yourself; that warning is
-expected. The checksum step must print `glow-1.5.1.apk: OK`.
+expected. The checksum step must print `OK` next to the APK's name.
 
 Release key fingerprint:
 
@@ -46,7 +46,7 @@ bundle, so it carries the same Play App Signing certificate as the Play
 Store install. With the Android SDK build tools:
 
 ```bash
-apksigner verify --print-certs glow-1.5.1.apk
+apksigner verify --print-certs glow-*.apk
 ```
 
 The `SHA-256 digest` must be:
@@ -61,7 +61,7 @@ The release workflow publishes a signed provenance attestation for every
 APK. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh attestation verify glow-1.5.1.apk --repo breez/glow-app
+gh attestation verify glow-*.apk --repo breez/glow-app
 ```
 
 This shows that the file came out of this repository's release workflow
