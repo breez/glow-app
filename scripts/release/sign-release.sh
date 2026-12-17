@@ -20,6 +20,8 @@
 #
 # Needs gh (signed in, with write access to the repo), gpg 2.2.8+, and
 # sha256sum or shasum. The secret key must be in your default keyring.
+# Keep this file ASCII: macOS's bash 3.2 reads a byte above 0x7F right
+# after $NAME as part of the variable name.
 set -euo pipefail
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -31,6 +33,8 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 REPO=${GLOW_REPO:-breez/glow-app}
 KEYFILE=${GLOW_SIGNING_KEY:-$ROOT/keys/glow-release-signing-key.asc}
+# Absolute, because the script later works from a temporary directory.
+[[ $KEYFILE == /* ]] || KEYFILE="$PWD/$KEYFILE"
 
 for c in gh gpg; do command -v "$c" >/dev/null || die "$c not on PATH"; done
 if command -v sha256sum >/dev/null; then sha256() { sha256sum "$@"; }
@@ -49,7 +53,7 @@ gpg --list-secret-keys "$FPR" >/dev/null 2>&1 || die "secret key $FPR is not in 
 WORK=$(mktemp -d /tmp/glow-sign.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 
-echo "downloading $TAG from $REPO…"
+echo "downloading ${TAG} from ${REPO}..."
 gh release download "$TAG" --repo "$REPO" --dir "$WORK" \
   --pattern '*.apk' --pattern '*.aab' --pattern '*.ipa' --pattern SHA256SUMS
 cd "$WORK"
