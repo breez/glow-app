@@ -1,6 +1,6 @@
 name: Setup glow-app
 description: >-
-  Shared pre-build setup: Node 22 + resolve and cache the Spark
+  Shared pre-build setup: Node 24 + resolve and cache the Spark
   SDK at the pinned commit from .spark-sdk-ref. Each job selects
   only the SDK platforms it needs via the `platforms` input.
   The calling job must run actions/checkout before using this
@@ -41,10 +41,10 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Setup Node 22 (Capacitor 8 requirement)
+    - name: Setup Node 24 (Capacitor 9 requirement)
       uses: actions/setup-node@v6
       with:
-        node-version: 22
+        node-version: 24
         cache: npm
         cache-dependency-path: |
           package-lock.json

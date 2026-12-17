@@ -125,7 +125,13 @@ echo "==> xcodebuild archive ($CONFIGURATION, method=$METHOD)"
 XCODE_BUILD_SETTINGS=(
   "CODE_SIGN_STYLE=Manual"
   "DEVELOPMENT_TEAM=${DEVELOPMENT_TEAM:?DEVELOPMENT_TEAM must be set (run import-ios-cert.sh first)}"
-  "PROVISIONING_PROFILE_SPECIFIER=${PROVISIONING_PROFILE_SPECIFIER:?PROVISIONING_PROFILE_SPECIFIER must be set (run import-ios-cert.sh first)}"
+  # Not PROVISIONING_PROFILE_SPECIFIER itself: a command-line setting
+  # applies to every target, and Capacitor 9 builds from source as a
+  # Swift package whose resource bundle target (Capacitor_Capacitor)
+  # fails the archive when handed a profile. The App target alone
+  # reads this variable into PROVISIONING_PROFILE_SPECIFIER
+  # (project.pbxproj); it is empty for local automatic signing.
+  "GLOW_PROVISIONING_PROFILE_SPECIFIER=${PROVISIONING_PROFILE_SPECIFIER:?PROVISIONING_PROFILE_SPECIFIER must be set (run import-ios-cert.sh first)}"
   # "Apple Distribution" matches both ad-hoc and app-store certs;
   # our single cert is of this exact identity.
   "CODE_SIGN_IDENTITY=Apple Distribution"

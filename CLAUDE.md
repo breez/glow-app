@@ -144,7 +144,7 @@ navigate the code.
   and renders blurry.
 - **Launch themes** — `android/app/src/main/res/values/styles.xml`
   pins the pre-JS system bar theme dark so there's no flash of
-  default chrome before `main.tsx` runs the `StatusBar` plugin init.
+  default chrome before `MainActivity` turns on edge-to-edge.
   `ios/App/App/Base.lproj/LaunchScreen.storyboard` hard-codes the
   background to `#0a0a0f` instead of `systemBackgroundColor`, so
   light-mode iOS devices don't flash white during launch.
@@ -160,20 +160,30 @@ navigate the code.
   stays portrait, the same split Android foldables get. Don't add
   `UIRequiresFullScreen` to force portrait: the app scales instead.
 - **UIScene life cycle** — an app built with the iOS 27 SDK fails to
-  launch without it. `SceneDelegate` (in `AppDelegate.swift`) hands
-  links to Capacitor's `SceneDelegateProxy`, which needs
-  `@capacitor/ios` 8.5 or later, and the window comes from
-  `Main.storyboard` through the scene manifest in `Info.plist`. Both
-  in-house plugins pin `capacitor-swift-pm` to the exact
-  `@capacitor/ios` version, so bump the three together.
-  `@capacitor/core` follows iOS (its peer range) while
-  `@capacitor/android` stays on the patched 8.3.0, so `cap sync
-  android` warns about the version mismatch; that warning is expected.
+  launch without it. Capacitor 9's SwiftUI entry point (`App.swift`)
+  owns the window and hands links to `SceneDelegateProxy` through
+  `onOpenURL` / `onContinueUserActivity`; `SceneDelegate.swift` stays
+  empty on purpose, because a scene delegate that handles URLs would
+  take them away from SwiftUI. The app package and both in-house
+  plugins build Capacitor from `node_modules/@capacitor/ios` through
+  the committed `ios/App/CapApp-SPM/symlinks/capacitor-ios` link, so
+  the native runtime always matches the installed npm version.
+- **Edge-to-edge on every Android version** — `MainActivity` calls
+  `EdgeToEdge.enable` with transparent dark bars, so the window draws
+  behind the status and navigation bars on Android 9 through 16, not
+  only where Android 15 enforces it. Nothing calls the deprecated
+  `setStatusBarColor` / `setNavigationBarColor` APIs the Play Console
+  flags. `SystemBars` (`insetsHandling: 'css'`) hands the bar insets
+  to glow-web as `--safe-area-inset-*` variables, and its patched
+  listener pads for the keyboard.
 
 ### Capacitor plugins
 
-- `@capacitor/splash-screen`, `@capacitor/status-bar`,
-  `@capgo/capacitor-navigation-bar` — system bar styling
+- `@capacitor/splash-screen` — launch splash. System bar styling is
+  Capacitor core's built-in `SystemBars` (`style: 'DARK'`), not a
+  plugin: `@capacitor/status-bar` and `@capgo/capacitor-navigation-bar`
+  were dropped because they call deprecated Android bar-color APIs.
+  glow-web's calls into them now reject and are caught.
 - `@capacitor/keyboard` — soft keyboard resize + height events
 - `@capacitor/browser` — Chrome Custom Tabs / SFSafariViewController
   for Buy Bitcoin provider URLs
@@ -190,27 +200,22 @@ work as a pair: the keyboard patch only exists so the android patch's
 animation callback can fire. Bump either package only when re-authoring
 both patches together (both are in the dependabot ignore list).
 
-- **`patches/@capacitor+android+8.3.0.patch`**: makes
-  `com.getcapacitor.plugin.SystemBars`'s IME padding on the WebView
-  parent conditional on the Android version, because which layer resizes
-  the window when the keyboard opens differs by OS version:
-  - **Android 14 and below**: the framework honors
-    `windowSoftInputMode="adjustResize"` and shrinks the activity
-    content frame itself. Upstream's unconditional `imeInsets.bottom`
-    padding double-subtracts the keyboard height, leaving the WebView
-    one keyboard shorter than the visible area. The patch skips IME
-    padding on these versions.
-  - **Android 15+**: enforced edge-to-edge (targetSdk 35+) makes the
-    framework ignore `adjustResize` (`SOFT_INPUT_ADJUST_RESIZE` is
-    documented as ignored for windows not fitting system windows), so
-    the SystemBars IME padding is the ONLY thing that resizes the
-    WebView above the keyboard. The patch keeps upstream's padding here
-    and additionally zeroes the IME inset dispatched into the WebView,
-    so Chromium (WebView 140+ consumes insets) cannot ALSO shrink or pan
-    its visual viewport. Do not remove the padding on these versions:
-    the keyboard then overlays the WebView, Chromium pans its visual
-    viewport to reach the focused field, and bottom sheets end up
-    over-scrolled behind a keyboard-sized dead gap.
+- **`patches/@capacitor+android+9.2.0.patch`**: adjusts
+  `com.getcapacitor.plugin.SystemBars`'s IME padding (on the decor view
+  since Capacitor 9). Edge-to-edge is on for every Android version, so
+  the framework ignores `adjustResize` (`SOFT_INPUT_ADJUST_RESIZE` is
+  documented as ignored for windows not fitting system windows) and
+  this padding is the ONLY thing that resizes the WebView above the
+  keyboard. The patch keeps upstream's padding and additionally zeroes
+  the IME inset dispatched into the WebView, so Chromium (WebView 140+
+  consumes insets) cannot ALSO shrink or pan its visual viewport. Do
+  not remove the padding: the keyboard then overlays the WebView,
+  Chromium pans its visual viewport to reach the focused field, and
+  bottom sheets end up over-scrolled behind a keyboard-sized dead gap.
+  The Capacitor 8 patch also gated the padding and the top inset by
+  Android version, because glow-web's `StatusBar.setOverlaysWebView`
+  call kept Android 14 and below out of edge-to-edge; with the
+  status-bar plugin gone those gates are gone too.
   - **Show-animation deferral**: the padding waits out a running IME
     show animation (`imeAnimationInFlight`, tracked by a
     `WindowInsetsAnimationCompat.Callback` on the WebView parent) and
@@ -238,7 +243,7 @@ both patches together (both are in the dependabot ignore list).
     launch-time `--safe-area-inset-*` CSS injection self-corrects
     after the app-open transition.
 
-- **`patches/@capacitor+keyboard+8.0.6.patch`**: one-line change. The
+- **`patches/@capacitor+keyboard+9.0.0.patch`**: one-line change. The
   decor-level `WindowInsetsAnimationCompat.Callback` (which fires the
   plugin's `keyboardWillShow` / `keyboardDidShow` JS events) uses
   `DISPATCH_MODE_CONTINUE_ON_SUBTREE` instead of `DISPATCH_MODE_STOP`,
@@ -591,8 +596,10 @@ maintainer pointer list.
     obfuscation back under Play's floor — the commit that narrowed them
     has the before and after.
   - Capacitor's own `consumerProguardFiles` covers every plugin class.
-  - `shrinkResources` stays off: the splash drawable is resolved by name
-    from `capacitor.config.ts`, which no static analysis can see.
+  - `shrinkResources` is on, because Play's R8 check asks for resource
+    shrinking too. The splash drawable is resolved by name from
+    `capacitor.config.ts`, which no static analysis can see, so
+    `res/raw/keep.xml` keeps it; add any other by-name resource there.
   - `debug` minifies only under `MINIFY_DEBUG`, which `android-preview`
     sets, so previews exercise the release R8 pass before a store upload.
     The flag also turns `debuggable` off, because AGP runs R8 without
@@ -606,8 +613,8 @@ maintainer pointer list.
     class's source file, matching `pg_map_id` at the top of
     `mapping.txt`. Don't add `-renamesourcefileattribute`, which
     replaces it with a fixed name.
-  - Moving to AGP 9 means bumping Gradle and gradle-play-publisher in the
-    same change. Don't pre-migrate the optimization DSL on its own.
+  - AGP, the Gradle wrapper and gradle-play-publisher move together; a
+    major bump of one alone breaks the build.
 - **ABI filtering (`release` only)**: ARM only. Play splits an AAB per
   ABI, so a store install was never affected, but the universal APK the
   sideload channels serve carries every one and the x86 variants are dead
@@ -621,10 +628,10 @@ maintainer pointer list.
   becomes known after first enrollment upload (must then be
   appended to `keys.bt.webauthn` assetlinks under
   `technology.breez.glow.dev`).
-- `gradle-play-publisher` 3.13.0
+- `gradle-play-publisher` 4.x
   (`com.github.triplet.play` plugin in
   `android/app/build.gradle`) handles CI-driven Play uploads.
-  Pinned to 3.x — GPP 4.0.0 needs AGP 9, we ship AGP 8.
+  4.x is the line for AGP 9.
   Release notes path:
   `android/app/src/main/play/release-notes/en-US/<track>.txt`,
   overwritten per-release by `scripts/ci/release-notes.sh`.

@@ -7,12 +7,12 @@ let sdkPath = "../../../spark-sdk/crates/breez-sdk/bindings/langs/swift"
 
 let package = Package(
     name: "CapacitorPasskeyPrf",
-    platforms: [.iOS(.v15), .macOS(.v15)],
+    platforms: [.iOS(.v16), .macOS(.v15)],
     products: [
         .library(name: "CapacitorPasskeyPrf", targets: ["CapacitorPasskeyPrf"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.6.0"),
+        .package(name: "capacitor-ios", path: "../../ios/App/CapApp-SPM/symlinks/capacitor-ios"),
         .package(path: sdkPath),
     ],
     targets: [
@@ -20,8 +20,7 @@ let package = Package(
             name: "CapacitorPasskeyPrf",
             dependencies: [
                 .product(name: "BreezSdkSpark", package: "swift"),
-                .product(name: "Capacitor", package: "capacitor-swift-pm"),
-                .product(name: "Cordova", package: "capacitor-swift-pm"),
+                .product(name: "Capacitor", package: "capacitor-ios"),
             ],
             path: "ios/Sources/CapacitorPasskeyPrf",
             // Capacitor's CAPPluginCall isn't Sendable, so the standard

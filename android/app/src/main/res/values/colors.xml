@@ -7,10 +7,8 @@
          cold launch. Mirrors the spark.void token in glow-web's
          tailwind.config.js.
 
-         Once JS boots, glow-web's statusBarManager takes over and
-         pushes per-page tints (spark_surface, the wallet page glass
-         effective color, etc.) at runtime via @capacitor/status-bar
-         and @capgo/capacitor-navigation-bar. -->
+         Once MainActivity enables edge-to-edge, both bars turn
+         transparent and the page's own colors show through them. -->
     <color name="spark_void">#0a0a0f</color>
 
     <!-- App surface color. Mirrors the spark.surface token in

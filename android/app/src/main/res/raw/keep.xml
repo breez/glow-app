@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources looked up by name at runtime, which the release resource
+     shrinker cannot see. splash_logo is the SplashScreen plugin's
+     fallback image (androidSplashResourceName in capacitor.config.ts). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/splash_logo" />

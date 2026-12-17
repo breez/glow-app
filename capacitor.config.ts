@@ -149,7 +149,7 @@ const config: CapacitorConfig = {
       //
       // `resizeOnFullScreen: true` enables the plugin's backup path,
       // which is only safe because we locally patch the plugin via
-      // patches/@capacitor+keyboard+8.0.3.patch to apply
+      // patches/@capacitor+keyboard+9.0.0.patch to apply
       // ionic-team/capacitor-keyboard#30 / PR #60 (unmerged upstream).
       // Without that patch the plugin would fail to restore the
       // FrameLayout height on keyboard hide.
@@ -162,6 +162,16 @@ const config: CapacitorConfig = {
       // default follows the device theme, which turned the bar icons dark
       // on Glow's dark canvas whenever a light-mode device rotated.
       style: 'DARK',
+      // Capacitor 9 defaults to 'native', which stops injecting the
+      // --safe-area-inset-* CSS variables that glow-web's Android layout
+      // reads (src/utils/safeAreaInsets.ts). MainActivity now enables
+      // edge-to-edge on every Android version, so the variables are what
+      // keeps content clear of the status and navigation bars.
+      insetsHandling: 'css',
+      // glow-web's index.html always sets viewport-fit=cover. Saying so
+      // up front lets the first inset dispatch take the right branch
+      // instead of re-laying out once the page has loaded.
+      initialViewportFitValueHint: 'cover',
     },
   },
 };

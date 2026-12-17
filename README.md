@@ -32,7 +32,7 @@ The web app (glow-web) is built with Vite and the output (`glow-web/dist/`) is l
 
 ## Prerequisites
 
-- Node.js 22+
+- Node.js 24+
 - For iOS: macOS with Xcode 16+ (iOS 18+ required for passkey PRF)
 - For Android: Android Studio with SDK 28+ (API 28 = Android 9)
 
