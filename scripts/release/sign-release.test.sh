@@ -23,7 +23,7 @@ gen_key() { # <uid> <out.asc>
   gpg --armor --export "$1" > "$2"
 }
 
-echo "building fixtures…"
+echo "building fixtures..."
 gen_key "Glow Test Release <release@test.invalid>" "$WORK/release.asc"
 # A public key whose secret half we don't hold.
 OTHER_HOME="$WORK/other-gnupg"; mkdir -m 700 "$OTHER_HOME"
