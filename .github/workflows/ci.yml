@@ -116,7 +116,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fail if any keystore, cert, or profile is tracked
         run: |
           set -euo pipefail
@@ -208,7 +208,7 @@ jobs:
       - name: Probe macOS SDK artifact cache
         id: probe
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           # Key must match warm-sdk-macos exactly (runner.os=macOS there,
           # hardcoded here since we're probing from Linux). The NDK segment
