@@ -3,9 +3,11 @@ package technology.breez.glow;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
+import androidx.core.view.WindowCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -28,6 +30,33 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT),
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
+    }
+
+    // Before Android 11, edge-to-edge is a set of system UI visibility
+    // flags on the decor view, and some builds (EMUI on a Huawei P20)
+    // drop them while the app is in the background. On resume the
+    // window then pads its content for the bars natively, on top of the
+    // CSS insets glow-web already applies: extra space above the header
+    // and below the bottom bar until a restart. Setting the flags again
+    // is a no-op when they survived.
+    @Override
+    public void onResume() {
+        super.onResume();
+        keepEdgeToEdge();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            keepEdgeToEdge();
+        }
+    }
+
+    private void keepEdgeToEdge() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        }
     }
 
     // configChanges keeps the activity alive across a fold or unfold, so
