@@ -82,6 +82,13 @@ on:
         description: 'Custom release notes for FAD or store uploads (multiline; falls back to auto-generated when blank)'
         type: string
         default: ''
+      internal_only:
+        # For a test build that should reach internal testers only. Play
+        # gets the upload on `internal` and skips the closed + open
+        # promotion; TestFlight already goes to internal testers only.
+        description: 'Store builds: stop at Play internal testing (skip the closed + open promotion)'
+        type: boolean
+        default: false
 
 # Cancel superseded runs on the same PR / branch. Matches the glow-web
 # pattern and saves ~15–25% of minute burn on busy PRs (especially
@@ -928,7 +935,8 @@ jobs:
           cd android && ./gradlew :app:publishReleaseBundle --no-daemon
 
       - name: Promote to closed + open testing
-        if: ${{ !inputs.dry_run }}
+        # internal_only is null on tag pushes, so tags still promote.
+        if: ${{ !inputs.dry_run && !inputs.internal_only }}
         # The AAB is already uploaded — promoting reuses that same artifact
         # instead of re-uploading it, so the version code stays identical
         # across all three tracks. Both promotes read from `internal`
