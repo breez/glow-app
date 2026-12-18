@@ -5,6 +5,8 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewParent;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.core.view.WindowCompat;
@@ -30,15 +32,36 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT),
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
+        stopNativeBarPadding();
+    }
+
+    // Before Android 11 the views between the decor and the WebView
+    // (the window's content root, AppCompat's action bar root) fit
+    // system windows whenever the edge-to-edge flags below are missing,
+    // padding the page for the bars on top of the CSS insets glow-web
+    // applies. EMUI drops those flags whenever another window takes
+    // focus: a passkey prompt, the share sheet, the gallery picker, a
+    // permission dialog, or the app going to the background. Turning
+    // fitting off on those views keeps the layout the same whether the
+    // flags are there or not. The decor view's own listener (the
+    // patched SystemBars plugin) still handles the keyboard.
+    private void stopNativeBarPadding() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R || getBridge() == null || getBridge().getWebView() == null) {
+            return;
+        }
+        View decor = getWindow().getDecorView();
+        ViewParent parent = getBridge().getWebView().getParent();
+        while (parent instanceof View && parent != decor) {
+            ((View) parent).setFitsSystemWindows(false);
+            parent = parent.getParent();
+        }
     }
 
     // Before Android 11, edge-to-edge is a set of system UI visibility
     // flags on the decor view, and some builds (EMUI on a Huawei P20)
-    // drop them while the app is in the background. On resume the
-    // window then pads its content for the bars natively, on top of the
-    // CSS insets glow-web already applies: extra space above the header
-    // and below the bottom bar until a restart. Setting the flags again
-    // is a no-op when they survived.
+    // drop them when the app loses focus. Set them again when it comes
+    // back; this is a no-op when they survived. stopNativeBarPadding()
+    // keeps the layout right while they are missing.
     @Override
     public void onResume() {
         super.onResume();
