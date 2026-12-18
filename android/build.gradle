@@ -8,7 +8,7 @@ buildscript {
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.4.1'
-        classpath 'com.google.gms:google-services:4.5.0'
+        classpath 'com.google.gms:google-services:4.6.0'
         // GPP 4.x is the line for AGP 9 (3.x works only on AGP 8). Moves
         // together with AGP and the Gradle wrapper.
         classpath 'com.github.triplet.gradle:play-publisher:4.1.2'
