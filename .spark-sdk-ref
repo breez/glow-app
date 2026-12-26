@@ -10,4 +10,4 @@
 # @breeztech/breez-sdk-spark version in glow-web/package.json: the
 # native bindings and the WASM SDK must come from the same commit, or
 # the passkey plugin fails to build.
-9d3564d12edd981a9a828ad3f1749763cc511506
+d6cd0c70adf913c42b5d953dcbc725324ce89149
