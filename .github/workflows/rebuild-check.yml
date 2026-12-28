@@ -1,0 +1,146 @@
+name: Rebuild check
+
+# Rebuilds the 1.6.1 test build from source, with no repository secrets, and
+# lists what differs from the one CI released to internal testers. Runs on
+# this test branch only and publishes nothing.
+on:
+  push:
+    branches: ['test/rebuild-1.6.1']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  SOURCE_SHA: 257dca3ddc7462e98ac7df153d016a61e094f015
+  OFFICIAL_RUN: '52297297859'
+
+jobs:
+  # Skipped when repro/rebuild-run.txt names an earlier run to compare again.
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      run: ${{ steps.which.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: check
+      - id: which
+        run: |
+          r="$(cat check/repro/rebuild-run.txt)"
+          [[ "$r" == new ]] && r="$GITHUB_RUN_ID" || echo "skip=1" >> "$GITHUB_OUTPUT"
+          echo "run=$r" >> "$GITHUB_OUTPUT"
+          rm -rf check
+
+      - if: ${{ !steps.which.outputs.skip }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          submodules: recursive
+          fetch-depth: 0
+
+      - if: ${{ !steps.which.outputs.skip }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - if: ${{ !steps.which.outputs.skip }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - if: ${{ !steps.which.outputs.skip }}
+        uses: arduino/setup-protoc@v3
+        with:
+          version: '25.x'
+          repo-token: ${{ github.token }}
+
+      - if: ${{ !steps.which.outputs.skip }}
+        name: Free disk space and read the NDK pin
+        run: |
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /opt/ghc /usr/local/.ghcup \
+            /usr/share/dotnet /usr/share/swift /usr/local/share/boost || true
+          ndk="$(grep -vE '^\s*(#|$)' .android-ndk-version | head -n 1 | tr -d '[:space:]')"
+          echo "NDK=$ndk" >> "$GITHUB_ENV"
+          echo "SPARK_SDK_DIR=$GITHUB_WORKSPACE/.spark-sdk-checkout" >> "$GITHUB_ENV"
+
+      - if: ${{ !steps.which.outputs.skip }}
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 11076708
+          packages: "ndk;${{ env.NDK }} build-tools;34.0.0 platform-tools"
+
+      # Same steps and paths as the release job, but every crate is compiled
+      # here: no SDK or Rust cache is restored.
+      - if: ${{ !steps.which.outputs.skip }}
+        name: Build the SDK from source
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
+          mkdir -p "$SPARK_SDK_DIR"; ln -sfn "$SPARK_SDK_DIR" "$GITHUB_WORKSPACE/../spark-sdk"
+          rmdir "$SPARK_SDK_DIR"
+          ./scripts/resolve-spark-sdk.sh
+          curl --retry 3 -L --proto '=https' --tlsv1.2 -sSf \
+            https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+          cargo binstall -y cargo-ndk@4.1.2
+          make sdk-android
+          (cd "$SPARK_SDK_DIR" && rustc --version && git describe --tags)
+          rm -rf "$SPARK_SDK_DIR/target"
+
+      - if: ${{ !steps.which.outputs.skip }}
+        name: Build the app bundle
+        env:
+          VERSION_NAME: '1.6.1'
+          VERSION_CODE: '10601910'
+          # Stands in for the key CI adds from a secret, so the code around
+          # it is the same and only the value differs.
+          VITE_BREEZ_API_KEY: rebuild-check-placeholder
+        run: |
+          set -euo pipefail
+          make web
+          npm ci
+          npx cap sync android
+          cd android && ./gradlew :app:bundleRelease --no-daemon
+
+      - if: ${{ !steps.which.outputs.skip }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rebuilt-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+          if-no-files-found: error
+
+  compare:
+    needs: rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: rebuilt-aab
+          path: rebuilt
+          run-id: ${{ needs.rebuild.outputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: glow-1.6.1-*
+          path: official
+          run-id: ${{ env.OFFICIAL_RUN }}
+          github-token: ${{ github.token }}
+      - name: Compare the bundles
+        run: |
+          find official rebuilt -type f -exec sha256sum {} +
+          export PATH="$PATH:$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          python3 -I repro/compare.py official/glow-1.6.1-aab/app-release.aab rebuilt/app-release.aab
+      - name: Compare the APKs
+        run: |
+          export PATH="$PATH:$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          curl --retry 3 -sSfL -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal \
+            --bundle=rebuilt/app-release.aab --output="$RUNNER_TEMP/r.apks"
+          unzip -oq "$RUNNER_TEMP/r.apks" universal.apk -d "$RUNNER_TEMP"
+          python3 -I repro/compare.py official/glow-1.6.1-apk/glow-1.6.1.apk "$RUNNER_TEMP/universal.apk"
