@@ -144,3 +144,15 @@ jobs:
             --bundle=rebuilt/app-release.aab --output="$RUNNER_TEMP/r.apks"
           unzip -oq "$RUNNER_TEMP/r.apks" universal.apk -d "$RUNNER_TEMP"
           python3 -I repro/compare.py official/glow-1.6.1-apk/glow-1.6.1.apk "$RUNNER_TEMP/universal.apk"
+      - name: Show how Play packaged the APK differently
+        run: |
+          export PATH="$PATH:$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          a=official/glow-1.6.1-apk/glow-1.6.1.apk; b="$RUNNER_TEMP/universal.apk"
+          strip() { sed -E 's/ \(line=[0-9]+\)//; s/[A-Za-z0-9+\/_=-]{40,}/<long value>/g'; }
+          for f in AndroidManifest.xml res/xml/splits0.xml; do
+            echo "== $f"
+            diff <(aapt2 dump xmltree --file "$f" "$a" | strip) <(aapt2 dump xmltree --file "$f" "$b" | strip) | head -60 || true
+          done
+          echo "== resources"
+          diff <(aapt2 dump resources "$a" | strip) <(aapt2 dump resources "$b" | strip) | head -60 || true
+          echo "== end"
