@@ -210,12 +210,12 @@ jobs:
         continue-on-error: true
         uses: actions/cache/restore@v6
         with:
-          # Key must match warm-sdk-macos exactly (runner.os=macOS there,
+          # Key must match warm-sdk-macos exactly (macOS-sim there,
           # hardcoded here since we're probing from Linux). The NDK segment
           # comes from .android-ndk-version, same as setup-glow-app —
           # probing the old ndk-less key once skipped the macOS warmer
           # while consumers missed on the real key (preview-20260705).
-          key: sdk-artifacts-macOS-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}
+          key: sdk-artifacts-macOS-sim-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}
           # Paths are required syntactically but unused under lookup-only.
           path: |
             .spark-sdk-checkout/packages/wasm/breeztech-breez-sdk-spark-v0.1.0.tgz
@@ -536,6 +536,99 @@ jobs:
         if: failure()
         with:
           name: ios-build-log
+          path: xcodebuild.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Simulator build for glow-qa's iPhone tests, made with every iOS app
+  # build (any tag, any iOS dispatch) and kept as a run artifact. Nothing
+  # `needs:` it, so a failure here never holds up a release.
+  ios-simulator:
+    name: iOS simulator build (app tests)
+    runs-on: macos-15
+    needs: [warm-sdk-macos, validate-inputs]
+    timeout-minutes: 30
+    # `!cancelled()` load-bearing — see `ios` job above.
+    if: >-
+      !cancelled() &&
+      needs.validate-inputs.result != 'failure' &&
+      needs.warm-sdk-macos.result != 'failure' &&
+      (startsWith(github.ref, 'refs/tags/') ||
+       (github.event_name == 'workflow_dispatch' &&
+        contains(fromJSON('["ios","both"]'), inputs.target)))
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-glow-app
+        with:
+          platforms: wasm,ios
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+
+      - name: Build glow-web dist/
+        env:
+          VITE_BREEZ_API_KEY: ${{ secrets.VITE_BREEZ_API_KEY }}
+        run: make web-dev
+
+      - name: Install glow-app deps (applies patch-package patches)
+        run: npm ci
+
+      - name: Capacitor sync (iOS)
+        run: npx cap sync ios
+
+      - name: Compute version
+        # GLOW_RELEASE_TAG override path: see ios-release.
+        env:
+          GLOW_RELEASE_TAG: >-
+            ${{ (github.event_name == 'workflow_dispatch' &&
+                 inputs.distribution == 'store')
+                && format('release-{0}', inputs.version)
+                || '' }}
+        run: ./scripts/ci/compute-version.sh
+
+      - name: Apply version to iOS project
+        run: ./scripts/ci/apply-ios-version.sh
+
+      - name: xcodebuild (simulator)
+        # Signing stays on, unlike the `ios` job: Xcode signs simulator
+        # builds locally with no certificate, and an app with no signature
+        # cannot use the Keychain, where Glow keeps the wallet seed.
+        # arm64 only, the one simulator binary `make sdk-ios-sim` builds.
+        # Debug, so the tests can inspect the web view.
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            -derivedDataPath build/simulator \
+            ARCHS=arm64 \
+            build | tee xcodebuild.log
+
+      - name: Zip the app
+        # upload-artifact drops the executable bit, so zip it first.
+        run: |
+          ditto -c -k --keepParent \
+            build/simulator/Build/Products/Debug-iphonesimulator/App.app \
+            "build/glow-$VERSION_NAME-simulator.zip"
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v7
+        with:
+          name: glow-${{ env.VERSION_NAME }}-simulator
+          path: build/glow-${{ env.VERSION_NAME }}-simulator.zip
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload xcodebuild log on failure
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: ios-simulator-build-log
           path: xcodebuild.log
           retention-days: 7
           if-no-files-found: ignore

@@ -93,7 +93,7 @@ DEV_PASSKEY_RP_ID ?=
 
 # ---------- High-level targets ----------
 
-.PHONY: setup resolve-sdk sdk sdk-ios sdk-android sdk-wasm strip-xcframework-dsyms web web-dev sync ios android deploy-ios deploy-android clean help assets
+.PHONY: setup resolve-sdk sdk sdk-ios sdk-ios-sim sdk-android sdk-wasm strip-xcframework-dsyms web web-dev sync ios android deploy-ios deploy-android clean help assets
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -302,6 +302,14 @@ _sdk-ios-package:
 	plutil -remove 'AvailableLibraries.2.DebugSymbolsPath' \
 		$(SDK_SWIFT_DIR)/breez_sdk_sparkFFI.xcframework/Info.plist 2>/dev/null || true
 	@echo "iOS SDK ready"
+
+sdk-ios-sim: ## Add the Apple silicon simulator binary to the iOS SDK (run after sdk-ios)
+	cd $(BINDINGS_DIR) && $(MAKE) build-release-target-aarch64-apple-ios-sim
+	cp $(SPARK_SDK_DIR)/target/aarch64-apple-ios-sim/release/libbreez_sdk_spark_bindings.dylib \
+		$(SDK_SWIFT_DIR)/breez_sdk_sparkFFI.xcframework/ios-arm64_x86_64-simulator/breez_sdk_sparkFFI.framework/breez_sdk_sparkFFI
+	install_name_tool -id @rpath/breez_sdk_sparkFFI.framework/breez_sdk_sparkFFI \
+		$(SDK_SWIFT_DIR)/breez_sdk_sparkFFI.xcframework/ios-arm64_x86_64-simulator/breez_sdk_sparkFFI.framework/breez_sdk_sparkFFI
+	@echo "iOS simulator SDK ready"
 
 sdk-android: ## Build Spark SDK for Android and publish to mavenLocal
 	@# Rebuild the native libraries for all four Android ABIs AND

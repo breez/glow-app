@@ -75,6 +75,11 @@ runs:
         # is 16 KB page-aligned, which Play mandates for 64-bit ABIs
         # (issue #86). r26/r27 prebuilts are 4 KB-aligned and fail Play.
         echo "ndk=$(grep -vE '^\s*(#|$)' .android-ndk-version | head -n 1 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+        # `-sim` names the macOS set that also holds the iOS simulator
+        # slice, so a set saved without it is never restored in its place.
+        # ci.yml's preflight and cache-maintenance spell this out too.
+        [[ "$RUNNER_OS" == macOS ]] && os_slug=macOS-sim || os_slug="$RUNNER_OS"
+        echo "os_slug=$os_slug" >> "$GITHUB_OUTPUT"
 
     # Create a compat symlink at $GITHUB_WORKSPACE/../spark-sdk →
     # $GITHUB_WORKSPACE/.spark-sdk-checkout so downstream tooling with
@@ -128,7 +133,7 @@ runs:
       id: sdk-artifacts-cache-warmer
       uses: actions/cache@v5
       with:
-        key: sdk-artifacts-${{ runner.os }}-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}
+        key: sdk-artifacts-${{ steps.sdk-sha.outputs.os_slug }}-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}
         path: |
           .spark-sdk-checkout/packages/wasm/breeztech-breez-sdk-spark-v0.1.0.tgz
           .spark-sdk-checkout/crates/breez-sdk/bindings/langs/swift
@@ -139,7 +144,7 @@ runs:
       id: sdk-artifacts-cache-consumer
       uses: actions/cache/restore@v5
       with:
-        key: sdk-artifacts-${{ runner.os }}-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}
+        key: sdk-artifacts-${{ steps.sdk-sha.outputs.os_slug }}-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}
         path: |
           .spark-sdk-checkout/packages/wasm/breeztech-breez-sdk-spark-v0.1.0.tgz
           .spark-sdk-checkout/crates/breez-sdk/bindings/langs/swift
@@ -168,7 +173,7 @@ runs:
       shell: bash
       run: |
         echo "::error::SDK artifact cache MISS in consumer mode. The warm-sdk-${{ runner.os }} job should have populated the cache BEFORE this job started. Check whether the warmer succeeded for SHA ${{ steps.sdk-sha.outputs.sha }}."
-        echo "Expected key: sdk-artifacts-${{ runner.os }}-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}"
+        echo "Expected key: sdk-artifacts-${{ steps.sdk-sha.outputs.os_slug }}-ndk${{ steps.sdk-sha.outputs.ndk }}-${{ steps.sdk-sha.outputs.sha }}"
         exit 1
 
     # Wipe any stale `.spark-sdk-checkout/` before cloning fresh on a
@@ -401,7 +406,7 @@ runs:
               else
                 make sdk-wasm
               fi ;;
-            ios)     make sdk-ios ;;
+            ios)     make sdk-ios sdk-ios-sim ;;
             android) make sdk-android ;;
             "")      ;;
             *)
