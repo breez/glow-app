@@ -360,6 +360,11 @@ work lives in `.github/` plus small accommodations in `Makefile`,
     macOS-minute burn; also on `workflow_dispatch`
     (target=ios|both, distribution=none). Not on tag pushes
     (ios-preview / ios-release cover those).
+  - `ios-simulator` (macos-15) — Debug build for the iOS simulator
+    (Apple silicon), uploaded as the `glow-<version>-simulator`
+    artifact (30d retention) for glow-qa's iPhone tests. Runs with
+    every tag and iOS dispatch. Signed locally by Xcode, not
+    unsigned: the Keychain needs it.
   - `ios-preview` (macos-15) — Ad Hoc signed IPA uploaded to
     Firebase App Distribution via fastlane's
     `firebase_app_distribution` plugin (`:upload_firebase` lane).

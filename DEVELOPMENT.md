@@ -146,6 +146,7 @@ make deploy-android   # build + install on connected Android device
 | Platform | SDK Build Command | Output | Consumed By |
 |----------|------------------|--------|-------------|
 | iOS | `make sdk-ios` | Swift bindings + xcframework binary | Plugin's `Package.swift` → local SDK path |
+| iOS simulator | `make sdk-ios-sim` (after `sdk-ios`) | xcframework simulator binary (Apple silicon) | Same as iOS |
 | Android | `make sdk-android` | AAR in `~/.m2/repository` | Plugin's `build.gradle` → `mavenLocal()` |
 | WASM | `make sdk-wasm` | tgz in `spark-sdk/packages/wasm/` | `glow-web/package.json` → file install |
 
@@ -255,6 +256,17 @@ every distribution-bound dispatch (`distribution=firebase` or
 `distribution=store`, any target). `distribution=none` compile-check
 dispatches skip it — their only job is to confirm the platform build
 still compiles.
+
+Every tag and every `target=ios` or `both` dispatch also uploads a
+simulator build, the `glow-<version>-simulator` artifact. To run it on
+an Apple silicon Mac with a booted iOS 18+ simulator:
+
+```bash
+gh run download <run-id> -R breez/glow-app -p 'glow-*-simulator' -D sim
+ditto -x -k sim/*/*.zip sim
+xcrun simctl install booted sim/App.app
+xcrun simctl launch booted technology.breez.glow.dev
+```
 
 Example invocations:
 
