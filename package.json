@@ -27,7 +27,7 @@
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/network": "^9.0.2",
     "@capacitor/preferences": "^9.0.2",
-    "@capacitor/privacy-screen": "^3.0.0",
+    "@capacitor/privacy-screen": "^3.0.1",
     "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
     "capacitor-native-vault": "file:plugins/capacitor-native-vault",
